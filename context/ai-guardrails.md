@@ -1,0 +1,4 @@
+- AI suggests only, never acts autonomously
+- Human approval required
+- No legal decisions by AI
+- Log outputs for traceability

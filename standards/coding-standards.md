@@ -1,0 +1,4 @@
+- Prefer readability over cleverness
+- Small focused functions
+- No unrelated refactors
+- Follow existing patterns

@@ -1,0 +1,3 @@
+- AI suggestions require approval
+- Clear status indicators
+- Minimal UI complexity
