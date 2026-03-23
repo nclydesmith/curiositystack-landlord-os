@@ -1,0 +1,697 @@
+# Landlord OS AI Integration - Codex Execution Brief
+
+## Project Goal
+
+build a **Next.js landlord operations app** with a small set of integrated AI capabilities that do useful day-to-day work for a landlord or property manager.
+
+The outcome should feel like:
+- a normal product application first
+- AI as a useful assistant inside the workflow
+- human approval for important actions
+- clear audit trail of what AI suggested and what the user accepted
+
+---
+
+## Product Summary
+
+Build a web app called **Landlord OS AI**.
+
+It should help a landlord manage:
+- properties
+- tenants
+- maintenance issues
+- incoming messages
+- AI-generated summaries, classifications, and draft responses
+
+The AI layer should support useful operational tasks such as:
+1. **Message triage**
+   - classify tenant messages
+   - detect urgency
+   - detect likely category such as plumbing, heating, electrical, noise, rent, inspection, legal, admin
+2. **Reply drafting**
+   - generate a suggested landlord reply
+   - keep tone professional, calm, and practical
+3. **Maintenance extraction**
+   - convert free-text tenant complaints into structured issue records
+4. **Priority scoring**
+   - score issues as emergency, urgent, routine, or admin
+5. **Task suggestion**
+   - suggest next actions such as "schedule contractor", "request photos", "log compliance check", "reply to tenant", "mark as watch item"
+6. **Conversation summarisation**
+   - summarise long tenant threads into a short operational brief
+7. **Property timeline notes**
+   - record key events and AI-generated summaries into a property history feed
+
+Everything important must remain **human-in-the-loop**.
+
+---
+
+## Recommended Stack
+
+Use a modern **Next.js App Router** application. Next.js App Router is the newer router model, and Route Handlers in the `app` directory support building request handlers with standard Web `Request` and `Response` APIs. citeturn131701search12turn131701search0turn131701search9
+
+Use the **Vercel AI SDK** for model integration. The AI SDK is positioned for building AI-powered applications with TypeScript and Next.js, and supports text generation, structured data generation, and tool calling. citeturn131701search7turn131701search10turn131701search16turn131701search13
+
+Use **structured outputs** for AI features that create typed objects, and use **tool calling** only where it improves workflow and remains approval-based. OpenAI documents Structured Outputs as a way to guarantee tool arguments match the JSON schema when `strict: true` is enabled. citeturn131701search2
+
+### Suggested technical choices
+- Next.js with App Router
+- TypeScript
+- Tailwind CSS
+- Vercel AI SDK
+- OpenAI provider integration
+- Zod for validation schemas
+- Prisma + SQLite for local/dev persistence
+- Optional upgrade path to Postgres later
+
+---
+
+## Core Product Direction
+
+This project should feel like a **real landlord operations dashboard**, not an AI demo with a property theme taped on top.
+
+### Design principles
+- Build useful landlord workflows first
+- Add AI only where it reduces admin effort
+- Every AI output must be reviewable and editable
+- No silent automatic outbound communication
+- No silent automatic contractor dispatch
+- No legal decisions should be automated
+- Keep the UI simple, professional, and operational
+
+### Explicitly avoid
+- self-modifying coding agent patterns
+- autonomous repo planning loops
+- autonomous legal advice engine
+- fake intelligence features with no workflow value
+- overcomplicated multi-agent orchestration
+
+---
+
+## MVP Scope
+
+Build the following pages and flows.
+
+### 1. Dashboard
+A homepage showing:
+- properties count
+- tenants count
+- open maintenance issues
+- urgent issues
+- unread messages
+- recent AI activity feed
+
+### 2. Properties
+A property list and property detail page.
+
+Property detail should include:
+- address
+- property notes
+- active tenants
+- open issues
+- timeline/history
+- recent message summaries
+
+### 3. Tenants
+A tenants list and tenant detail page.
+
+Tenant detail should include:
+- contact details
+- linked property
+- message history
+- open issues
+- AI-generated communication summary
+
+### 4. Messages Inbox
+A central inbox for incoming tenant messages.
+
+For each message:
+- raw message content
+- sender
+- linked tenant/property
+- received timestamp
+- AI classification badge
+- AI urgency badge
+- AI summary
+- suggested next action
+- button to generate draft reply
+- button to convert to maintenance issue
+
+### 5. Maintenance Issues
+An issues list and issue detail page.
+
+Issue detail should include:
+- title
+- linked property
+- linked tenant
+- category
+- severity
+- status
+- description
+- timeline events
+- suggested actions
+- notes
+
+### 6. AI Review Panel
+Each AI-assisted flow should show:
+- input context used
+- AI output
+- confidence or rationale note if available
+- approve/edit/reject controls
+- audit note such as "Generated by AI on [timestamp]"
+
+---
+
+## AI Features To Implement
+
+### Feature A: Message Classification
+When a new message is created or opened, allow the user to run AI triage.
+
+#### Input
+- tenant message body
+- tenant name
+- property address
+- optional prior thread summary
+
+#### Output schema
+```ts
+{
+  category: 'plumbing' | 'heating' | 'electrical' | 'noise' | 'rent' | 'inspection' | 'legal' | 'general' | 'admin',
+  urgency: 'emergency' | 'urgent' | 'routine' | 'low',
+  sentiment: 'calm' | 'frustrated' | 'angry' | 'distressed' | 'neutral',
+  summary: string,
+  suggestedNextAction: string,
+  shouldCreateIssue: boolean
+}
+```
+
+#### UX
+- button: `Run AI Triage`
+- store result
+- show editable result card
+- allow user to accept or discard
+
+### Feature B: Draft Reply Generator
+Generate a suggested reply to a tenant message.
+
+#### Requirements
+- professional tone
+- concise
+- practical
+- no legal promises
+- no guaranteed contractor dates unless supplied by app data
+- editable before saving
+- never auto-send
+
+#### Output schema
+```ts
+{
+  subject?: string,
+  draftReply: string,
+  tone: 'professional' | 'empathetic' | 'firm',
+  followUpNeeded: boolean
+}
+```
+
+### Feature C: Maintenance Extraction
+Turn a tenant message into a structured maintenance issue draft.
+
+#### Output schema
+```ts
+{
+  title: string,
+  category: 'plumbing' | 'heating' | 'electrical' | 'appliance' | 'damp' | 'security' | 'general',
+  severity: 'emergency' | 'urgent' | 'routine',
+  description: string,
+  recommendedActions: string[],
+  askForPhotos: boolean,
+  askForAccessAvailability: boolean
+}
+```
+
+The user can then approve creation of the issue.
+
+### Feature D: Thread Summary
+Summarise all messages for a tenant or issue.
+
+#### Output
+- concise operational summary
+- latest concern
+- open actions
+- timeline note
+
+### Feature E: Suggested Actions
+Based on message or issue context, suggest actions such as:
+- request more information
+- request photos
+- ask for access times
+- book contractor
+- escalate to urgent review
+- create internal note
+- link to compliance check
+
+These are suggestions only.
+
+---
+
+## Suggested Data Model
+
+Use Prisma models or equivalent.
+
+### Property
+- id
+- name
+- addressLine1
+- addressLine2
+- parishOrCity
+- postcode
+- notes
+- createdAt
+- updatedAt
+
+### Tenant
+- id
+- fullName
+- email
+- phone
+- propertyId
+- notes
+- createdAt
+- updatedAt
+
+### Message
+- id
+- tenantId
+- propertyId
+- subject
+- body
+- direction (`incoming` | `outgoing`)
+- status (`new` | `reviewed` | `actioned`)
+- receivedAt
+- createdAt
+- updatedAt
+
+### Issue
+- id
+- propertyId
+- tenantId
+- sourceMessageId
+- title
+- category
+- severity
+- status (`open` | `scheduled` | `waiting` | `resolved` | `closed`)
+- description
+- createdAt
+- updatedAt
+
+### AiRun
+- id
+- entityType (`message` | `issue` | `tenant` | `property`)
+- entityId
+- taskType (`triage` | `reply_draft` | `issue_extraction` | `summary` | `action_suggestions`)
+- promptVersion
+- inputSnapshotJson
+- outputJson
+- approved
+- approvedBy
+- createdAt
+
+### TimelineEvent
+- id
+- propertyId
+- tenantId?
+- issueId?
+- type (`message_received` | `ai_summary` | `issue_created` | `note_added` | `status_changed`)
+- body
+- createdAt
+
+---
+
+## Folder Tree To Generate
+
+```text
+landlord-os-ai/
+  README.md
+  .env.example
+  package.json
+  tsconfig.json
+  next.config.ts
+  postcss.config.js
+  tailwind.config.ts
+  prisma/
+    schema.prisma
+    seed.ts
+  app/
+    layout.tsx
+    page.tsx
+    globals.css
+    properties/
+      page.tsx
+      [id]/
+        page.tsx
+    tenants/
+      page.tsx
+      [id]/
+        page.tsx
+    inbox/
+      page.tsx
+      [id]/
+        page.tsx
+    issues/
+      page.tsx
+      [id]/
+        page.tsx
+    api/
+      properties/
+        route.ts
+      tenants/
+        route.ts
+      messages/
+        route.ts
+      issues/
+        route.ts
+      ai/
+        triage/
+          route.ts
+        draft-reply/
+          route.ts
+        extract-issue/
+          route.ts
+        summarize-thread/
+          route.ts
+        suggest-actions/
+          route.ts
+  components/
+    layout/
+      app-shell.tsx
+      sidebar.tsx
+      topbar.tsx
+    dashboard/
+      stat-card.tsx
+      activity-feed.tsx
+    properties/
+      property-list.tsx
+      property-detail.tsx
+      property-timeline.tsx
+    tenants/
+      tenant-list.tsx
+      tenant-detail.tsx
+    inbox/
+      message-list.tsx
+      message-detail.tsx
+      triage-card.tsx
+      draft-reply-panel.tsx
+      extract-issue-panel.tsx
+    issues/
+      issues-list.tsx
+      issue-detail.tsx
+      action-suggestions.tsx
+    ai/
+      ai-review-card.tsx
+      ai-badge.tsx
+      ai-output-json.tsx
+  lib/
+    db.ts
+    utils.ts
+    constants.ts
+    validations/
+      property.ts
+      tenant.ts
+      message.ts
+      issue.ts
+      ai.ts
+    ai/
+      client.ts
+      prompts.ts
+      schemas.ts
+      helpers.ts
+    repositories/
+      properties.ts
+      tenants.ts
+      messages.ts
+      issues.ts
+      ai-runs.ts
+      timeline.ts
+  docs/
+    product-overview.md
+    ai-guardrails.md
+    prompt-strategy.md
+    future-roadmap.md
+```
+
+---
+
+## Functional Requirements
+
+### General
+- Use App Router structure
+- Use server components where sensible
+- Use client components only where interaction is needed
+- Keep UI reasonably polished but not over-designed
+- Use mock or seeded sample data on first run
+
+### CRUD
+Implement basic create/read/update flows for:
+- properties
+- tenants
+- messages
+- issues
+
+### AI API routes
+Use Route Handlers in `app/api/.../route.ts` for the AI actions. Route Handlers in the App Router support standard HTTP methods including `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, and `OPTIONS`. citeturn131701search9turn131701search0
+
+### Validation
+Use Zod schemas for:
+- form validation
+- API request validation
+- AI output validation
+
+### Persistence
+- store entities in SQLite through Prisma
+- store AI results separately in `AiRun`
+- maintain a lightweight audit trail
+
+### Security and safety
+- do not implement real email sending in MVP
+- do not auto-execute contractor booking
+- do not auto-mark legal states
+- AI is assistant-only
+
+---
+
+## Prompt and AI Strategy
+
+Create a central `lib/ai/prompts.ts` and `lib/ai/schemas.ts`.
+
+### Prompt design rules
+- prompts must be short, explicit, and operational
+- avoid chain-of-thought requests
+- request concise structured outputs
+- instruct model not to invent facts not present in inputs
+- remind model not to provide legal advice
+- outputs must be validated against schema
+
+### Example system prompt for triage
+```text
+You are an operations assistant for a residential landlord application.
+
+Your job is to classify incoming tenant messages into an operational category, estimate urgency, summarise the message, and suggest a practical next action.
+
+Rules:
+- Use only the information provided.
+- Do not invent maintenance facts.
+- Do not give legal advice.
+- If safety risk is implied, prefer higher urgency.
+- Keep summaries concise and operational.
+- Return structured JSON only.
+```
+
+### Example system prompt for reply drafting
+```text
+You are drafting a reply from a landlord or property manager to a tenant.
+
+Rules:
+- Be professional, calm, and practical.
+- Do not promise dates or actions unless supported by provided context.
+- Do not provide legal advice.
+- Keep the reply concise.
+- Ask for missing information when necessary.
+- Return structured JSON only.
+```
+
+---
+
+## Implementation Guidance For Codex
+
+Build this in the following order.
+
+### Phase 1: Scaffold
+1. Create Next.js app with App Router, TypeScript, Tailwind
+2. Add Prisma and SQLite
+3. Create base layout, sidebar, and dashboard shell
+4. Seed sample data for 2 properties, 3 tenants, 6 messages, 4 issues
+
+### Phase 2: Core entities
+1. Implement Prisma schema
+2. Implement repositories / data access helpers
+3. Implement properties pages
+4. Implement tenants pages
+5. Implement inbox pages
+6. Implement issues pages
+
+### Phase 3: AI layer
+1. Add AI client wrapper
+2. Add Zod output schemas
+3. Add prompt templates
+4. Implement triage route
+5. Implement draft reply route
+6. Implement extract issue route
+7. Implement thread summary route
+8. Persist AI runs
+
+### Phase 4: UI integration
+1. Add `Run AI Triage` button on message detail
+2. Add `Generate Draft Reply` panel
+3. Add `Extract Maintenance Issue` panel
+4. Add `Approve and Create Issue` flow
+5. Add summary cards on tenant and issue pages
+
+### Phase 5: Guardrails and docs
+1. Add audit display for AI outputs
+2. Add docs folder
+3. Add README with setup and architecture notes
+4. Add future roadmap section
+
+---
+
+## Non-Goals For MVP
+
+Do not implement these now unless required to make the app run.
+
+- authentication
+- permissions/roles
+- real email sync
+- contractor marketplace
+- calendar integration
+- document OCR
+- legal rules engine
+- rent accounting
+- background workers
+- websocket updates
+- multi-agent orchestration engine
+
+Keep the MVP crisp.
+
+---
+
+## README Requirements
+
+Generate a good `README.md` containing:
+- project overview
+- why the product exists
+- feature list
+- stack summary
+- local setup steps
+- environment variables
+- Prisma commands
+- seed instructions
+- architecture overview
+- AI safety / approval model
+- roadmap
+
+---
+
+## Sample Seed Data
+
+Seed realistic sample content.
+
+### Properties
+1. `Kensington Court Flat 2`
+2. `Bath Street Apartment 5`
+
+### Tenants
+1. `Sarah Miller`
+2. `Tom Patel`
+3. `Emma Reed`
+
+### Example incoming messages
+- "The boiler has stopped working and there is no hot water since this morning."
+- "There is a damp smell in the bedroom and the wall looks darker near the window."
+- "The kitchen tap is leaking under the sink whenever I run it."
+- "Can you confirm when the annual inspection will happen?"
+- "The neighbour has been making noise late at night again."
+
+---
+
+## UX Notes
+
+### Style
+- clean operations dashboard
+- white/light neutral UI
+- clear status badges
+- no gimmicky AI assistant avatar
+- AI should appear as a workflow enhancement, not a mascot
+
+### Interaction
+- primary user flow should be: inbox -> triage -> issue / reply -> timeline
+- show AI outputs in cards with edit and approve controls
+- preserve raw source message alongside AI result
+
+---
+
+## Acceptance Criteria For This Build
+
+The finished app should satisfy all of the following:
+
+1. Runs locally with `npm install` and `npm run dev`
+2. Uses Next.js App Router structure
+3. Has working pages for dashboard, properties, tenants, inbox, and issues
+4. Uses Prisma + SQLite with seed data
+5. Supports viewing and managing sample messages and issues
+6. Includes at least 4 AI endpoints:
+   - triage
+   - draft reply
+   - extract issue
+   - summarize thread
+7. Validates AI outputs against schemas
+8. Stores AI run history
+9. Allows user approval before committing important AI-derived actions
+10. Includes a polished README and docs folder
+
+---
+
+## Nice-to-Have After MVP
+
+After the MVP is working, these can be proposed as follow-up tickets:
+- contractor directory and assignment workflow
+- upload photos to issues
+- calendar scheduling for access visits
+- tenant sentiment trend over time
+- compliance reminder engine
+- outbound email integration with approval queue
+- voice note transcription
+- mobile-friendly quick triage workflow
+
+---
+
+## Final Instruction To Codex
+
+Execute this as a **real, runnable starter product**, not just a design document.
+
+Produce:
+- the full folder tree
+- working Next.js app scaffold
+- Prisma schema and seed data
+- functional pages and components
+- AI route handlers with schema validation
+- starter README
+- docs markdown files
+
+Bias toward:
+- clarity
+- maintainability
+- operational usefulness
+- strong typing
+- simple but real workflows
+
+Do not over-engineer. Build the smallest solid version that feels like a landlord app with genuinely useful AI inside it.
